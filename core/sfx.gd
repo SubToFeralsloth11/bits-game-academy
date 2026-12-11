@@ -8,9 +8,8 @@ var _players: Array[AudioStreamPlayer] = []
 var _next := 0
 
 var _music: AudioStreamPlayer
-var _gen_playback: AudioStreamGeneratorPlayback
-var _music_t := 0
 var _music_on := true
+var _music_task := -1
 
 # Music: a looping 4-chord progression with arpeggio + bass. Notes are semitone offsets from A3.
 const _CHORDS := [[0, 4, 7, 12], [-3, 0, 4, 9], [-7, -3, 0, 5], [-5, -1, 2, 7]]
@@ -42,12 +41,6 @@ func _ready() -> void:
 		"fail_soft": _tone([[392, 0.09], [330, 0.16]], "tri", 0.3),
 	}
 	_music = AudioStreamPlayer.new()
-	var gen := AudioStreamGenerator.new()
-	gen.mix_rate = RATE
-	gen.buffer_length = 0.3
-	_music.stream = gen
-	# Generated audio can't be a browser "sample"; mix it in the engine on the web too.
-	_music.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	_music.volume_db = -17.0
 	add_child(_music)
 	set_music(Game.data.get("music", true))
@@ -68,25 +61,26 @@ func play(name: String, pitch_jitter := 0.0) -> void:
 
 func set_music(on: bool) -> void:
 	_music_on = on
-	if on and not _music.playing:
-		_music.play()
-		_gen_playback = _music.get_stream_playback()
-	elif not on and _music.playing:
+	if not on:
 		_music.stop()
-		_gen_playback = null
+	elif _music.stream and not _music.playing:
+		_music.play()
+	elif _music.stream == null and _music_task == -1:
+		# The loop is rendered once, off the main thread where possible, then played as a looping sample.
+		if OS.has_feature("threads"):
+			_music_task = WorkerThreadPool.add_task(_render_music)
+		else:
+			_music_task = -2
+			_render_music()
 
 
-func _process(_delta: float) -> void:
-	if _gen_playback == null:
-		return
-	var frames := _gen_playback.get_frames_available()
-	if frames <= 0:
-		return
-	var buf := PackedVector2Array()
-	buf.resize(frames)
+## Renders one full loop of the music (4 chords x 16 steps; the melody repeats every 64 steps).
+func _render_music() -> void:
 	var step_len := int(_STEP * RATE)
-	for i in frames:
-		var t := _music_t
+	var total := step_len * 64
+	var out := PackedFloat32Array()
+	out.resize(total)
+	for t in total:
 		var step := t / step_len
 		var in_step := float(t % step_len) / step_len
 		var bar := (step / 16) % 4
@@ -106,9 +100,28 @@ func _process(_delta: float) -> void:
 		if mel >= 0 and (step / 32) % 2 == 1:
 			var f_mel := 220.0 * pow(2.0, mel / 12.0) * 2.0
 			s += _wave("sq", t * f_mel / RATE) * pow(1.0 - in_step, 1.5) * 0.06
-		buf[i] = Vector2(s, s)
-		_music_t += 1
-	_gen_playback.push_buffer(buf)
+		out[t] = s
+	var w := _make(out)
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_end = total
+	_music_ready.call_deferred(w)
+
+
+func _music_ready(w: AudioStreamWAV) -> void:
+	_join_music_task()
+	_music.stream = w
+	if _music_on:
+		_music.play()
+
+
+func _exit_tree() -> void:
+	_join_music_task() # quitting while the loop renders must not free this node under the worker
+
+
+func _join_music_task() -> void:
+	if _music_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_music_task)
+		_music_task = -2
 
 
 static func _wave(kind: String, phase: float) -> float:
