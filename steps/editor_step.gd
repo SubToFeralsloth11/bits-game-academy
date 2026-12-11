@@ -14,6 +14,7 @@ var _body: VBoxContainer
 var _collapsed := false
 var _mission: PanelContainer
 var _details: Control
+var _was_playing := false
 
 
 func _ready() -> void:
@@ -52,15 +53,23 @@ func _ready() -> void:
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mh.add_child(right)
 	right.add_child(UI.label("GOALS", 12, UI.MUTED, UI.black()))
-	for g in step.get("goals", []):
+	var goals: Array = step.get("goals", [])
+	var gscroll := ScrollContainer.new()
+	gscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	gscroll.custom_minimum_size.y = mini(goals.size() * 30, 124)
+	right.add_child(gscroll)
+	var glist := UI.vbox(4)
+	glist.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gscroll.add_child(glist)
+	for g in goals:
 		var row := UI.hbox(8)
 		var ic := Icon.make("star_empty", 22)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		row.add_child(ic)
-		var l := UI.label(g.text, 16, UI.TEXT)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD
+		var l := UI.rich(g.text, 16)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(l)
-		right.add_child(row)
+		glist.add_child(row)
 		_goal_rows.append([ic, l, false])
 	var btns := UI.hbox(8)
 	var hints: Array = step.get("hints", [])
@@ -106,6 +115,11 @@ func _load_project() -> void:
 func _process(delta: float) -> void:
 	if _done or _sim == null:
 		return
+	# Give the game window room while the game runs.
+	var playing: bool = _sim.get("is_playing") == true
+	if playing != _was_playing:
+		_was_playing = playing
+		_details.visible = not playing and not _collapsed
 	_poll += delta
 	if _poll > 0.25:
 		_poll = 0.0
@@ -131,12 +145,12 @@ func _check_goals() -> void:
 			UI.pop_in(row[0], 0.0, 0.3)
 			AppMain.I.confetti.sparkle(row[0].get_global_rect().get_center(), 16)
 			Sfx.play("star")
-			row[1].add_theme_color_override("font_color", UI.GOOD)
+			row[1].modulate = Color("#9ff5bd")
 		elif not ok and row[2]:
 			row[2] = false
 			row[0].kind = "star_empty"
 			row[0].queue_redraw()
-			row[1].add_theme_color_override("font_color", UI.TEXT)
+			row[1].modulate = Color.WHITE
 		all = all and ok
 	if all and not goals.is_empty():
 		_done = true

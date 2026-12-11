@@ -84,6 +84,8 @@ static func prepare(src: String) -> String:
 	var re_while := RegEx.create_from_string("^(\\s*)while\\s+(.*):(\\s*(#.*)?)$")
 	var re_load := RegEx.create_from_string("\\b(?:pre)?load\\(\\s*\"res://([^\"]*)\"\\s*\\)")
 	var re_const := RegEx.create_from_string("^(\\s*)const\\s+(\\w+)(\\s*(?::\\s*\\w+)?\\s*:?=\\s*)Sandbox\\.res\\(")
+	var re_tree_call := RegEx.create_from_string("\\bget_tree\\(\\)\\s*\\.\\s*(reload_current_scene|change_scene_to_file|change_scene_to_packed|quit)\\s*\\(")
+	var re_tree_prop := RegEx.create_from_string("\\bget_tree\\(\\)\\s*\\.\\s*(current_scene|paused)\\b")
 	for line in src.split("\n"):
 		var l: String = line
 		var m := re_while.search(l)
@@ -92,6 +94,10 @@ static func prepare(src: String) -> String:
 		if l.contains("res://"):
 			l = re_load.sub(l, "Sandbox.res(\"$1\")", true)
 			l = re_const.sub(l, "$1var $2$3Sandbox.res(")
+		if l.contains("get_tree()"):
+			# Scene-tree calls must only affect the game window, never the app itself.
+			l = re_tree_call.sub(l, "Sandbox.$1(", true)
+			l = re_tree_prop.sub(l, "Sandbox.$1", true)
 		out.append(l)
 	return "\n".join(out)
 

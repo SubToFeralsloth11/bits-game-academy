@@ -67,6 +67,27 @@ func _ready() -> void:
 		screen._next()
 		await _wait(3.5)
 		await _shot("results")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--step="):
+			# --step=w13_l2:3[:solve]  opens that step; with :solve runs the editor solution and presses Play
+			var parts := a.trim_prefix("--step=").split(":")
+			var l: Dictionary = Game.lesson_by_id[parts[0]].duplicate()
+			l.steps = l.steps.slice(int(parts[1]))
+			main.go("lesson", l)
+			await _wait(1.5)
+			var tag := parts[0] + "_" + parts[1]
+			if parts.size() > 2:
+				var screen := main.screen_holder.get_child(main.screen_holder.get_child_count() - 1)
+				var st: Array = screen.find_children("*", "StepBase", true, false)
+				if not st.is_empty() and st[0].has_method("_show_me"):
+					st[0]._show_me()
+					await _wait(0.6)
+					await _shot(tag + "_solved")
+					if st[0]._sim and not st[0]._sim.is_playing:
+						st[0]._sim.play()
+					await _wait(2.5)
+				tag += "_play"
+			await _shot(tag)
 	get_tree().quit()
 
 
