@@ -27,6 +27,7 @@ var _fb_btn: Button
 var _combo_box: HBoxContainer
 var _combo_label: Label
 var _waiting_continue := false
+var _fb_tween: Tween
 
 var mistakes := 0
 var hints := 0
@@ -133,9 +134,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 func _next() -> void:
 	_waiting_continue = false
 	if _feedback.visible:
-		var tw := _feedback.create_tween()
-		tw.tween_property(_feedback, "position:y", size.y, 0.2)
-		tw.tween_callback(func(): _feedback.visible = false)
+		_slide_feedback(size.y, 0.2, false)
 	if _index >= 0:
 		_mark_progress(_index)
 	_index += 1
@@ -212,13 +211,30 @@ func _on_solved(why: String) -> void:
 	_fb_text.text = UI.style_bb(why)
 	_fb_text.visible = why != ""
 	_fb_btn.add_theme_color_override("font_color", Color("#1d5c3c"))
+	if _fb_tween:
+		_fb_tween.kill()
+	# Start below the screen, then size the bar to its content once the text has wrapped at full width.
+	# (A PanelContainer outside a container never shrinks by itself, so a bar that once grew tall, e.g.
+	# while the text wrapped at a tiny width, would otherwise cover the whole screen.)
+	_feedback.position = Vector2(0, size.y)
+	_feedback.size = Vector2(size.x, 0)
 	_feedback.visible = true
 	await get_tree().process_frame
-	_feedback.position.y = size.y
-	var tw := _feedback.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_feedback, "position:y", size.y - _feedback.size.y, 0.35)
+	_feedback.size = Vector2(size.x, 0)
+	_slide_feedback(size.y - minf(_feedback.size.y, size.y * 0.6), 0.35, true)
 	_waiting_continue = true
 	_fb_btn.grab_focus.call_deferred()
+
+
+func _slide_feedback(to_y: float, time: float, show: bool) -> void:
+	if _fb_tween:
+		_fb_tween.kill()
+	_fb_tween = _feedback.create_tween()
+	if show:
+		_fb_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_fb_tween.tween_property(_feedback, "position:y", to_y, time)
+	if not show:
+		_fb_tween.tween_callback(_feedback.hide)
 
 
 func _stars() -> int:
@@ -373,12 +389,14 @@ func _finish() -> void:
 	await tw.finished
 	if leveled:
 		lvl_banner.visible = true
+		await get_tree().process_frame # let the card lay the banner out before scaling and aiming at it
 		UI.pop_in(lvl_banner)
 		Sfx.play("levelup")
 		AppMain.I.confetti.burst(lvl_banner.get_global_rect().get_center(), 120, 800)
 	if reward.world_complete:
 		await get_tree().create_timer(0.4).timeout
 		world_banner.visible = true
+		await get_tree().process_frame
 		UI.pop_in(world_banner)
 		Sfx.play("unlock")
 	_waiting_continue = true
