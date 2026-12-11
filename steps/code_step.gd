@@ -295,18 +295,25 @@ func _handle_result(r: Dictionary) -> void:
 	_fails += 1
 	if _fails >= 3 and step.has("solution"):
 		_answer_btn.visible = true
+	# Stuck a second time: point at the next unused hint (or the answer once hints run out).
+	var nudge := ""
+	if _fails >= 2 and not _hint_btn.disabled:
+		nudge = "\nStuck? Press [b]Hint[/b] for a clue."
+		UI.pop_in(_hint_btn, 0.0, 0.8)
+	elif _answer_btn.visible:
+		nudge = "\nStill stuck? [b]Show answer[/b] shows one way to do it."
 	match r.stage:
 		"compile", "runtime":
 			for e in r.errors:
 				Game.note_error(e.msg)
 			_mark_line(r.error_line, Color(1, 0.3, 0.4, 0.22))
 			_set_console(r.output, "\n[color=#ff8fa0][b]✗ Error[/b][/color]  " + r.message)
-			_talk.say(r.message, "sad", "bad")
+			_talk.say(r.message + nudge, "sad", "bad")
 			Sfx.play("wrong")
 			UI.shake(_edit, 6)
 		_:
 			_set_console(r.output, "\n[color=#ffd166][b]✗ Not quite[/b][/color]  " + r.message)
-			_talk.say(r.message, "think", "tip")
+			_talk.say(r.message + nudge, "think", "tip")
 			Sfx.play("fail_soft")
 	mistake.emit(r.message)
 

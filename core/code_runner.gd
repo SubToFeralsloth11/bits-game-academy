@@ -121,7 +121,23 @@ static func compile(src: String) -> Dictionary:
 	var errors: Array = got.errors
 	if err != OK and errors.is_empty():
 		errors.append({"line": -1, "msg": "Your code has an error Godot couldn't explain.", "parse": true})
+	if err != OK:
+		_point_at_missing_colon(src, errors)
 	return {"ok": err == OK, "script": script if err == OK else null, "errors": errors}
+
+
+## A block line without its colon (`func _ready()`) makes Godot complain about the NEXT line's indent,
+## which sends beginners to the wrong line. Report the header line and the fix instead.
+static func _point_at_missing_colon(src: String, errors: Array) -> void:
+	var first: Dictionary = errors[0]
+	var upto: int = first.line if first.line > 0 else 1 << 30
+	var lines := code_only(src).split("\n")
+	var header := RegEx.create_from_string("^\\s*(func\\s+\\w+\\s*\\([^)]*\\)(\\s*->\\s*\\w+)?|(if|elif|while|for|match)\\b[^:]*|else|class\\s+\\w+(\\s+extends\\s+\\w+)?)\\s*$")
+	for i in mini(lines.size(), upto):
+		var l := lines[i].strip_edges(false, true)
+		if header.search(l):
+			errors[0] = {"line": i + 1, "msg": "Expected \":\" at the end of \"%s\"." % l.strip_edges(), "parse": true}
+			return
 
 
 ## Creates an object of the script's native base type with the script attached.
@@ -174,6 +190,7 @@ const _FRIENDLY := [
 	["Unexpected \"Indent\"", "This line is indented too much. Remove a Tab."],
 	["Unindent doesn't match", "The indentation here doesn't line up with the lines above."],
 	["[Mm]ixed use of tabs and spaces", "You mixed Tabs and spaces for indentation. Use Tab only."],
+	["Expected \":\" at the end of \"(.*)\"\\.$", "[code]$1[/code] needs a colon [b]:[/b] at the end. Write [code]$1:[/code]"],
 	["Expected \":\"", "Lines that start with [b]if[/b], [b]for[/b], [b]while[/b], [b]func[/b]... must end with a colon [b]:[/b]."],
 	["Expected end of statement", "Something extra is stuck at the end of this line. Is a symbol missing or misplaced?"],
 	["Expected statement", "This line doesn't make sense to Godot. Is something missing at the start?"],
