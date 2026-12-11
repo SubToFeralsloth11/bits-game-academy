@@ -34,6 +34,8 @@ static func deep_equal(a: Variant, b: Variant) -> bool:
 			if not b.has(k) or not deep_equal(a[k], b[k]):
 				return false
 		return true
+	if (a is Vector2 and b is Vector2) or (a is Vector3 and b is Vector3) or (a is Color and b is Color):
+		return a.is_equal_approx(b)
 	if typeof(a) != typeof(b):
 		if (a is String or a is StringName) and (b is String or b is StringName):
 			return str(a) == str(b)
@@ -101,8 +103,11 @@ static func run(code: String, checks: Array, host: Node, wait := 0.0) -> Diction
 
 
 static func _cleanup(obj: Object) -> void:
-	if obj is Node:
-		(obj as Node).queue_free()
+	if obj is Node and is_instance_valid(obj):
+		var n := obj as Node
+		if n.get_parent():
+			n.get_parent().remove_child(n)
+		n.free()
 
 
 static func _error_message(e: Dictionary) -> String:
