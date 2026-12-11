@@ -13,10 +13,11 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 
 
+## Pops confetti upwards from `at` in a cone, so it rains back down around that spot.
 func burst(at: Vector2, count := 80, power := 650.0) -> void:
 	for i in count:
-		var a := randf_range(-PI, 0.0) if power > 0 else randf() * TAU
-		var v := Vector2(cos(a), sin(a)) * randf_range(power * 0.35, power)
+		var a := -PI / 2.0 + randf_range(-0.9, 0.9)
+		var v := Vector2(cos(a), sin(a)) * randf_range(power * 0.45, power)
 		_parts.append([at, v, randf() * TAU, randf_range(-12, 12), COLORS.pick_random(), randf_range(6, 12), 0.0, randf_range(1.4, 2.4), randi() % 3])
 
 
@@ -45,7 +46,8 @@ func _process(delta: float) -> void:
 			p[1] *= 0.9
 		else:
 			p[1].y += 900.0 * delta
-			p[1].x *= 0.99
+			# Air drag (frame-rate independent): sideways speed dies out within about a second.
+			p[1].x *= exp(-2.5 * delta)
 			p[1].y = minf(p[1].y, 420.0 if p[8] != 2 else 260.0)
 		p[0] += p[1] * delta
 		p[2] += p[3] * delta
