@@ -141,6 +141,8 @@ var is_playing := false
 var game_paused := false
 var play_time := 0.0
 var times_played := 0
+## Set when a lookup only matched by ignoring capitals/spaces: [node's real name, name asked for].
+var loose_name: Array = []
 ## Every line printed by the game (all runs).
 var output: Array[String] = []
 
@@ -263,6 +265,19 @@ func find(path) -> Node:
 	return _find_in(r, str(path))
 
 
+## Name test for goal checks: forgives capitals and stray spaces ("hero " counts as "Hero").
+func is_named(n: Node, nm: String) -> bool:
+	if n == null or not is_instance_valid(n):
+		return false
+	var have := String(n.name)
+	if have == nm:
+		return true
+	if have.strip_edges().to_lower() != nm.strip_edges().to_lower():
+		return false
+	loose_name = [have, nm]
+	return true
+
+
 func find_type(type: String) -> Node:
 	var r := root()
 	if r == null:
@@ -363,6 +378,7 @@ func load_project(preset: Dictionary) -> void:
 	_actions.clear()
 	output.clear()
 	times_played = 0
+	loose_name = []
 	play_time = 0.0
 	_selected = null
 	_collapsed.clear()
@@ -1092,7 +1108,26 @@ func _find_in(r: Node, p: String) -> Node:
 	var n := r.get_node_or_null(NodePath(p))
 	if n == null and p.begins_with(str(r.name) + "/"):
 		n = r.get_node_or_null(NodePath(p.substr(str(r.name).length() + 1)))
+	if n != null:
+		return n
+	var parts := p.split("/", false)
+	if not parts.is_empty():
+		n = _find_loose(r, parts, 0)
+		if n == null and is_named(r, parts[0]):
+			n = _find_loose(r, parts, 1)
 	return n
+
+
+## Path lookup that matches each part with is_named (exact lookups failed).
+func _find_loose(at: Node, parts: PackedStringArray, i: int) -> Node:
+	if i == parts.size():
+		return at
+	for c in at.get_children():
+		if is_named(c, parts[i]):
+			var hit := _find_loose(c, parts, i + 1)
+			if hit:
+				return hit
+	return null
 
 
 func _all_nodes(n: Node) -> Array[Node]:
@@ -1807,9 +1842,14 @@ func _layout_game_window() -> void:
 	var avail := area.size - Vector2(24, 60)
 	var s := clampf(minf(avail.x / GAME_SIZE.x, avail.y / GAME_SIZE.y), 0.2, 1.0)
 	var gsize := (GAME_SIZE * s).floor()
-	if _game_area.custom_minimum_size != gsize:
+	# Render the game at the pixels it covers on screen (HiDPI), capped at 2x; it keeps GAME_SIZE units.
+	var px := (get_viewport().get_final_transform() * _game_area.get_global_transform_with_canvas()).get_scale().x
+	var vp_px := Vector2i((GAME_SIZE * clampf(s * px, 1.0, 2.0)).round())
+	if _game_area.custom_minimum_size != gsize or _play_vp.size != vp_px:
 		_game_area.custom_minimum_size = gsize
-		_game_container.scale = Vector2(s, s)
+		_play_vp.size = vp_px
+		_game_container.size = Vector2(vp_px)
+		_game_container.scale = Vector2(s, s) * (GAME_SIZE.x / vp_px.x)
 		_game_window.size = Vector2.ZERO
 		_game_window.reset_size()
 	var pos := area.position + (area.size - _game_window.size) / 2.0 + _game_offset
@@ -2566,9 +2606,25 @@ func _tree_drop(at: Vector2, data: Variant) -> void:
 			move_node_to(n, target.get_parent(), target.get_index() + (1 if section > 0 else 0))
 
 
-## Drops a FileSystem file onto a node: textures become Sprite2D children, scenes become instances.
+## The texture/stream property a dropped file would fill on this node ("" = none, or it's already set).
+func file_slot(n: Node, f: String) -> String:
+	if not is_instance_valid(n):
+		return ""
+	var prop := "texture" if is_texture_file(f) else "stream" if is_audio_file(f) else ""
+	return prop if prop != "" and prop in n and n.get(prop) == null else ""
+
+
+## Drops a FileSystem file onto a node: an empty Texture/Stream slot on it is filled,
+## otherwise textures become Sprite2D children and scenes become instances.
 func _drop_file(f: String, parent: Node, at2d) -> Node:
 	var name := f.get_file()
+	var slot := file_slot(parent, f)
+	if slot != "":
+		apply_prop(parent, slot, f)
+		if at2d != null and parent is Node2D:
+			apply_prop(parent, "global_position", at2d)
+		_select_node(parent)
+		return parent
 	if name.ends_with(".tscn"):
 		var inst := instantiate_scene(name, parent)
 		if inst and at2d != null and inst is Node2D:
@@ -2855,6 +2911,9 @@ func _build_game_window() -> void:
 	_game_area.add_child(_game_container)
 	_play_vp = SubViewport.new()
 	_play_vp.size = Vector2i(GAME_SIZE)
+	_play_vp.size_2d_override = Vector2i(GAME_SIZE)
+	_play_vp.size_2d_override_stretch = true
+	_play_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_play_vp.transparent_bg = true
 	_play_vp.own_world_3d = true
 	_play_vp.physics_object_picking = true

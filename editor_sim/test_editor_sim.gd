@@ -210,6 +210,7 @@ func _run() -> void:
 
 	await _tree_escapes(ed)
 	await _ui_smoke(ed)
+	await _editor_step_regressions()
 
 	ed.queue_free()
 	await process_frame
@@ -325,6 +326,102 @@ func _ui_smoke(ed) -> void:
 	v3.focus_selection()
 	await process_frame
 	print("ui smoke done: ", ed.count_type("CSGBox3D"), " ", ed.scene_names())
+
+
+## Regressions in a real editor step: a FileSystem file dragged with the mouse onto the Inspector's
+## Texture slot; drops onto an empty Sprite2D fill it (no second sprite); "hero" counts for "Hero";
+## a Run goal stays done after the game stops, so finishing the editor goals afterwards still solves.
+func _editor_step_regressions() -> void:
+	root.size = Vector2i(1440, 860) # headless --script windows start at 64x64
+	var app = load("res://main.tscn").instantiate()
+	root.add_child(app)
+	await process_frame
+	var st = load("res://steps/editor_step.gd").new()
+	st.step = {"type": "editor", "task": "test",
+		"project": {"scenes": {"main.tscn": {"type": "Node2D", "name": "Main"}}, "open": "main.tscn"},
+		"goals": [
+			{"text": "run", "play": true, "check": func(e): return e.times_played > 0 and e.play_root() != null},
+			{"text": "coin", "check": func(e): return e.find_type("Sprite2D") != null and e.texture_name(e.find_type("Sprite2D")) == "coin.svg"},
+			{"text": "hero", "check": func(e): return e.find("Hero") is Sprite2D},
+		],
+		"solution": func(_e): pass}
+	var solved := [false]
+	st.solved.connect(func(_w: String) -> void: solved[0] = true)
+	st.set_anchors_preset(Control.PRESET_FULL_RECT)
+	app.screen_holder.add_child(st)
+	for i in 3:
+		await process_frame
+	var ed = st._sim
+	ed.play()
+	await _wait(0.4)
+	ed.stop()
+	ed.add_node("", "Sprite2D")
+	await process_frame
+	await process_frame
+	# Mouse drag: coin.svg row in the FileSystem dock -> Inspector Texture slot.
+	var fs: Tree = ed._fs_tree
+	var it: TreeItem = fs.get_root().get_first_child()
+	while it and it.get_metadata(0) != "res://coin.svg":
+		it = it.get_next()
+	var slot: Button = null
+	for b in ed.inspector.find_children("*", "Button", true, false):
+		if b.tooltip_text.begins_with("Click to pick a file") and b.is_visible_in_tree():
+			slot = b
+	check(it != null and slot != null, "FileSystem coin.svg row and Inspector Texture slot exist")
+	if it and slot:
+		await _mouse_drag(fs.get_global_transform() * fs.get_item_area_rect(it).get_center(), slot.get_global_rect().get_center())
+	check(ed.texture_name("Sprite2D") == "coin.svg", "dragging coin.svg onto the Inspector Texture slot sets it")
+	check(not solved[0], "step not solved before the last goal")
+	ed.rename_node("Sprite2D", "hero")
+	await _wait(0.4)
+	check(solved[0], "editor step solves: Run goal stays done after Stop, and \"hero\" counts as \"Hero\"")
+	check(ed.find("HERO") == ed.find("hero") and ed.find("Main/ hero ") != null, "find forgives capitals and spaces")
+	check(ed.find("hero").name == "hero", "the learner's own name is kept (real Godot names stay case-sensitive)")
+	# Drops onto an empty Sprite2D (Scene dock row / selected in the viewport) fill it instead of adding a child.
+	var empty: Node = ed.add_node(".", "Sprite2D", "Empty")
+	var n0: int = ed.count_type("Sprite2D")
+	check(ed._drop_file("res://star.svg", empty, Vector2(50, 60)) == empty, "drop onto an empty Sprite2D returns it")
+	check(ed.count_type("Sprite2D") == n0 and ed.texture_name(empty) == "star.svg" and empty.position == Vector2(50, 60), "drop fills the empty Texture and moves it")
+	ed._drop_file("res://coin.svg", empty, null)
+	check(ed.count_type("Sprite2D") == n0 + 1 and ed.texture_name(empty) == "star.svg", "drop onto a Sprite2D that has a texture adds a child, like Godot")
+	app.queue_free()
+	await process_frame
+
+
+var _mouse_at := Vector2.ZERO
+
+
+func _mouse_drag(from: Vector2, to: Vector2) -> void:
+	_mouse_move(from, 0)
+	await process_frame
+	_mouse_button(from, true)
+	await process_frame
+	for i in 12:
+		_mouse_move(from.lerp(to, (i + 1) / 12.0), MOUSE_BUTTON_MASK_LEFT)
+		await process_frame
+	_mouse_button(to, false)
+	await process_frame
+	await process_frame
+
+
+func _mouse_button(at: Vector2, down: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = down
+	e.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+	e.position = at
+	e.global_position = at
+	root.push_input(e)
+
+
+func _mouse_move(at: Vector2, mask: int) -> void:
+	var e := InputEventMouseMotion.new()
+	e.relative = at - _mouse_at
+	_mouse_at = at
+	e.button_mask = mask
+	e.position = at
+	e.global_position = at
+	root.push_input(e)
 
 
 ## get_tree() calls in game code only affect the game window; editor groups never leak into play.

@@ -499,7 +499,7 @@ func _on_timer_timeout() -> void:
 
 
 static func _coin_scene_open(ed) -> bool:
-	return ed.root() is Area2D and String(ed.root().name) == "Coin"
+	return ed.root() is Area2D and ed.is_named(ed.root(), "Coin")
 
 
 ## Root class of a saved scene ("" if missing).
@@ -569,7 +569,7 @@ static func _slime_built(ed) -> bool:
 	if _scene_root_type(ed, "slime.tscn") == "Area2D":
 		return _scene_has(ed, "slime.tscn", "Sprite2D") and _scene_has(ed, "slime.tscn", "CollisionShape2D")
 	var r = ed.root()
-	return r is Area2D and String(r.name) == "Slime" and ed.find_type("Sprite2D") != null and ed.texture_name(ed.find_type("Sprite2D")) == "slime.svg" and ed.find_type("CollisionShape2D") != null
+	return r is Area2D and ed.is_named(r, "Slime") and ed.find_type("Sprite2D") != null and ed.texture_name(ed.find_type("Sprite2D")) == "slime.svg" and ed.find_type("CollisionShape2D") != null
 
 
 static func _slime_script_ok(ed) -> bool:

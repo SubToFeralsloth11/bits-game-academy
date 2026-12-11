@@ -15,6 +15,7 @@ var _collapsed := false
 var _mission: PanelContainer
 var _details: Control
 var _was_playing := false
+var _name_tip_given := false
 
 
 func _ready() -> void:
@@ -134,11 +135,11 @@ func _check_goals() -> void:
 	var goals: Array = step.get("goals", [])
 	for i in goals.size():
 		var g: Dictionary = goals[i]
-		var ok := false
-		var f: Callable = g.check
-		var r: Variant = f.call(_sim)
-		ok = r == true
 		var row: Array = _goal_rows[i]
+		# Run-time goals ("play"/"manual") look at a moving game (jump height, speed, on floor) and
+		# stop being true when it moves on or stops; once seen, they stay done.
+		var latched: bool = row[2] and (g.get("play", false) or g.get("manual", false))
+		var ok: bool = latched or g.check.call(_sim) == true
 		if ok and not row[2]:
 			row[2] = true
 			row[0].kind = "star"
@@ -158,6 +159,11 @@ func _check_goals() -> void:
 		_talk.say("You did it like a real Godot dev!", "happy", "good")
 		Game.note_first_try(_hints_shown == 0)
 		solved.emit(step.get("why", ""))
+	# A goal only matched by forgiving capitals/spaces ("hero" for "Hero"): say how real Godot sees it.
+	var ln: Array = _sim.get("loose_name")
+	if not _name_tip_given and not ln.is_empty():
+		_name_tip_given = true
+		_talk.say("I counted [b]%s[/b] as [b]%s[/b], but real Godot is picky: code looking for \"%s\" needs that exact name, capitals included." % [ln[0], ln[1], ln[1]], "think", "tip")
 
 
 func _hint() -> void:

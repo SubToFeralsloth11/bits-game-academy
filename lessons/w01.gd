@@ -87,7 +87,7 @@ static func world() -> Dictionary:
 							},
 							{
 								"text": "Rename the root to [b]Main[/b] (double-click it in the Scene dock, or press F2)",
-								"check": func(ed): return _named(ed.root(), "Main"),
+								"check": func(ed): return ed.is_named(ed.root(), "Main"),
 							},
 						],
 						"solution": func(ed): ed.new_scene("Node2D", "Main"),
@@ -145,7 +145,7 @@ static func world() -> Dictionary:
 						"goals": [
 							{
 								"text": "Click [b]Hero[/b] in the Scene dock to select it",
-								"check": func(ed): return _named(ed.selected(), "Hero"),
+								"check": func(ed): return ed.is_named(ed.selected(), "Hero"),
 							},
 							{
 								"text": "In the Inspector, open [b]Transform[/b] and set [b]Position x[/b] to [code]576[/code]",
@@ -252,7 +252,7 @@ static func world() -> Dictionary:
 						"goals": [
 							{
 								"text": "Create a [b]2D Scene[/b] and rename the root to [b]Main[/b]",
-								"check": func(ed): return ed.root() is Node2D and _named(ed.root(), "Main"),
+								"check": func(ed): return ed.root() is Node2D and ed.is_named(ed.root(), "Main"),
 							},
 							{
 								"text": "Add a Sprite2D named [b]Sky[/b] with the texture [code]sky.svg[/code]",
@@ -302,10 +302,6 @@ static func world() -> Dictionary:
 			},
 		],
 	}
-
-
-static func _named(n, nm: String) -> bool:
-	return n != null and String(n.name) == nm
 
 
 static func _tex(ed, type: String, file: String) -> bool:

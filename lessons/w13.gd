@@ -112,7 +112,7 @@ func _ready():
 						"goals": [
 							{
 								"text": "Click [b]3D Scene[/b] (or Other Node > Node3D) to create a [b]Node3D[/b] root. Rename it [b]World[/b]",
-								"check": func(ed): return ed.root() is Node3D and String(ed.root().name) == "World",
+								"check": func(ed): return ed.root() is Node3D and ed.is_named(ed.root(), "World"),
 							},
 							{
 								"text": "Click [b]+[/b] and add a [b]MeshInstance3D[/b]",
@@ -352,7 +352,7 @@ func _ready():
 						"goals": [
 							{
 								"text": "Create a [b]3D Scene[/b] root named [b]Diorama[/b]",
-								"check": func(ed): return ed.root() is Node3D and String(ed.root().name) == "Diorama",
+								"check": func(ed): return ed.root() is Node3D and ed.is_named(ed.root(), "Diorama"),
 							},
 							{
 								"text": "Add a [b]CSGBox3D[/b] named [b]Island[/b]: Size [code](8, 1, 8)[/code], a green colour",

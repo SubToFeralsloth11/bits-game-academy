@@ -21,7 +21,9 @@ var tool := Tool.SELECT
 var snap := false
 
 var _svp: SubViewport
-var _container: SubViewportContainer
+## Shows the SubViewport. It renders at screen pixels (not the UI's logical size) so sprites stay sharp
+## on HiDPI screens and zoomed-in, then is drawn back at this control's size.
+var _view: TextureRect
 var _overlay: Control
 var _zoom_label: Button
 var _tool_btns: Array[Button] = []
@@ -38,16 +40,21 @@ func _init() -> void:
 	clip_contents = true
 	focus_mode = Control.FOCUS_CLICK
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_container = SubViewportContainer.new()
-	_container.stretch = true
-	_container.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_container)
 	_svp = SubViewport.new()
 	_svp.transparent_bg = true
 	_svp.gui_disable_input = true
 	_svp.handle_input_locally = false
-	_container.add_child(_svp)
+	_svp.size_2d_override_stretch = true
+	_svp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_svp.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
+	add_child(_svp)
+	_view = TextureRect.new()
+	_view.texture = _svp.get_texture()
+	_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_view.stretch_mode = TextureRect.STRETCH_SCALE
+	_view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_view)
 	holder = Control.new()
 	holder.name = "EditRoot2D"
 	holder.size = EditorSim.GAME_SIZE
@@ -166,10 +173,21 @@ func _apply_view() -> void:
 func _process(_delta: float) -> void:
 	if not is_visible_in_tree():
 		return
+	_fit_svp()
 	# Cameras in the edited scene must not move the editor view.
 	if _svp.canvas_transform != canvas_xform():
 		_svp.canvas_transform = canvas_xform()
 	_overlay.queue_redraw()
+
+
+## Sizes the SubViewport to this control's on-screen pixel size; its 2D content keeps logical units.
+func _fit_svp() -> void:
+	var logical := size.max(Vector2.ONE)
+	var px_scale := (get_viewport().get_final_transform() * get_global_transform_with_canvas()).get_scale()
+	var px := Vector2i((logical * px_scale.max(Vector2.ONE)).ceil())
+	if _svp.size != px or _svp.size_2d_override != Vector2i(logical.ceil()):
+		_svp.size = px
+		_svp.size_2d_override = Vector2i(logical.ceil())
 
 
 #region drawing
@@ -570,7 +588,7 @@ func _drop_data(at: Vector2, data: Variant) -> void:
 			ed.select_node(picked)
 			continue
 		var parent: Node = ed.selected() if ed.selected() else ed.root()
-		if parent is Sprite2D or parent is CollisionShape2D:
+		if ed.file_slot(parent, file) == "" and (parent is Sprite2D or parent is CollisionShape2D):
 			parent = ed.root()
 		ed._drop_file(file, parent, (canvas_xform().affine_inverse() * at).round())
 
