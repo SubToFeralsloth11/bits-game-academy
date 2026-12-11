@@ -3,12 +3,18 @@ extends Node
 
 const ASSET_DIR := "res://assets/sandbox/"
 const LOOP_LIMIT := 1_000_000
+## The built-in art is vector (SVG). It is rasterized at this many times its size (capped at
+## SHARP_MAX_PX) and shown at its normal size, so it stays crisp when scaled, zoomed or on HiDPI screens.
+const SHARP_SCALE := 4.0
+const SHARP_MAX_PX := 2048.0
 
 ## Scenes saved in the editor simulator: "coin.tscn" -> PackedScene (scripts attached, ready to instantiate).
 var scenes: Dictionary = {}
 ## The editor simulator whose game is running (set by EditorSim on Play), or null.
 var play_host: Node = null
 var _ticks := 0
+## Keeps the sharp textures alive so the resource cache keeps serving them.
+var _sharp: Array[ImageTexture] = []
 
 ## get_tree().current_scene in learner code: the running game's scene.
 var current_scene: Node:
@@ -29,6 +35,37 @@ var paused: bool:
 			play_host.set_game_paused(value)
 		else:
 			_note("get_tree().paused")
+
+
+func _ready() -> void:
+	_sharpen_assets()
+
+
+## Replaces each imported SVG texture with a high-resolution, mipmapped copy of the same size, under the
+## same path: every load("res://assets/sandbox/x.svg") (and texture-name checks) gets the sharp version.
+func _sharpen_assets() -> void:
+	for f in asset_files():
+		if f.get_extension() != "svg":
+			continue
+		var path := ASSET_DIR + f
+		var bytes := FileAccess.get_file_as_bytes(path)
+		if bytes.is_empty():
+			continue
+		var base := Image.new()
+		if base.load_svg_from_buffer(bytes) != OK:
+			continue
+		var size := Vector2(base.get_size())
+		var s := minf(SHARP_SCALE, SHARP_MAX_PX / maxf(size.x, size.y))
+		if s <= 1.0:
+			continue
+		var img := Image.new()
+		img.load_svg_from_buffer(bytes, s)
+		img.fix_alpha_edges()
+		img.generate_mipmaps()
+		var tex := ImageTexture.create_from_image(img)
+		tex.set_size_override(Vector2i(size))
+		tex.take_over_path(path)
+		_sharp.append(tex)
 
 
 func _process(_delta: float) -> void:
