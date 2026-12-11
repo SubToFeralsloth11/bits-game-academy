@@ -10,8 +10,8 @@ var _grid: GridContainer
 func _ready() -> void:
 	var root := UI.vbox(16)
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.offset_left = 30
-	root.offset_right = -30
+	root.offset_left = 12 if Mobile.touch else 30
+	root.offset_right = -root.offset_left
 	root.offset_top = 16
 	root.offset_bottom = -16
 	add_child(root)
@@ -25,7 +25,7 @@ func _ready() -> void:
 	_coins = UI.label("", 28, UI.GOLD, UI.black())
 	top.add_child(_coins)
 	root.add_child(top)
-	var body := UI.hbox(24)
+	var body := UI.row(24)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(body)
 	var left := UI.panel(UI.PANEL, 22, 22)
@@ -40,12 +40,22 @@ func _ready() -> void:
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD
 	lv.add_child(tip)
 	body.add_child(left)
+	if Mobile.touch:
+		# Phones: a smaller Bit, above the items in portrait.
+		left.custom_minimum_size.x = 0
+		Mobile.adapt(body, func(narrow: bool):
+			body.vertical = narrow
+			_preview.custom_minimum_size = Vector2(130, 130) if narrow else Vector2(200, 200)
+			left.custom_minimum_size.x = 0 if narrow else 240)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(scroll)
 	_grid = GridContainer.new()
 	_grid.columns = 3
+	if Mobile.touch:
+		Mobile.adapt(_grid, func(narrow: bool): _grid.columns = 2 if narrow else 3)
 	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_grid.add_theme_constant_override("h_separation", 16)
 	_grid.add_theme_constant_override("v_separation", 16)
@@ -89,12 +99,19 @@ func _build() -> void:
 			b.disabled = Game.data.coins < item.price
 			b.pressed.connect(_buy.bind(item, p))
 		face.mouse_filter = Control.MOUSE_FILTER_PASS
-		p.mouse_entered.connect(func():
+		var try_on := func():
 			_preview.skin_override = Color(item.color) if item.kind == "skin" else Color(0, 0, 0, 0)
-			_preview.hat_override = item.id if item.kind == "hat" else "")
-		p.mouse_exited.connect(func():
-			_preview.skin_override = Color(0, 0, 0, 0)
-			_preview.hat_override = "")
+			_preview.hat_override = item.id if item.kind == "hat" else ""
+		if Mobile.touch:
+			# No hover on a phone: tap an item to try it on.
+			p.gui_input.connect(func(e: InputEvent):
+				if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+					try_on.call())
+		else:
+			p.mouse_entered.connect(try_on)
+			p.mouse_exited.connect(func():
+				_preview.skin_override = Color(0, 0, 0, 0)
+				_preview.hat_override = "")
 		v.add_child(b)
 		_grid.add_child(p)
 

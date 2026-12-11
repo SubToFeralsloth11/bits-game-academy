@@ -36,6 +36,7 @@ var _sim: Control
 
 
 func _ready() -> void:
+	Mobile.want_dense(self)
 	var root := UI.vbox(8)
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.offset_left = 10
@@ -48,9 +49,11 @@ func _ready() -> void:
 	back.pressed.connect(func(): AppMain.I.go("map"))
 	top.add_child(back)
 	top.add_child(UI.label("SANDBOX", 24, UI.TEAL, UI.black()))
-	top.add_child(UI.label("A mini Godot editor. Build whatever you want!", 15, UI.MUTED))
+	if not Mobile.touch:
+		top.add_child(UI.label("A mini Godot editor. Build whatever you want!", 15, UI.MUTED))
 	top.add_child(UI.spacer())
-	top.add_child(UI.label("Start from:", 15, UI.MUTED))
+	if not Mobile.touch:
+		top.add_child(UI.label("Start from:", 15, UI.MUTED))
 	for name in TEMPLATES:
 		var b := UI.button(name, UI.PANEL2, 14)
 		b.pressed.connect(_load.bind(name))

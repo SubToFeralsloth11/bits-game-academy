@@ -19,6 +19,9 @@ var _stage_checks: Array = []
 var _stage_ctx: Dictionary = {}
 var _stage_timeout := 4.0
 var _stage_pass_t := -1.0
+# phones
+var _panes: Array[Control] = []
+var _tabs: Array[Button] = []
 
 
 func _ready() -> void:
@@ -28,7 +31,7 @@ func _ready() -> void:
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 18)
 	add_child(margin)
-	var split := UI.hbox(18)
+	var split := UI.row(18)
 	margin.add_child(split)
 	# ---- left: task
 	var left := UI.panel(UI.PANEL, 20, 20)
@@ -53,8 +56,9 @@ func _ready() -> void:
 	lv.add_child(UI.spacer(false))
 	_talk = BitTalk.new(72, 16)
 	lv.add_child(_talk)
-	var keys := UI.label("Run: Ctrl/⌘ + Enter    Indent: Tab", 13, UI.MUTED)
-	lv.add_child(keys)
+	if not Mobile.touch:
+		var keys := UI.label("Run: Ctrl/⌘ + Enter    Indent: Tab", 13, UI.MUTED)
+		lv.add_child(keys)
 	# ---- center: editor
 	var mid := UI.vbox(10)
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -102,6 +106,7 @@ func _ready() -> void:
 	cs.add_child(_console)
 	cv.add_child(cs)
 	console_panel.add_child(cv)
+	var game: Control = null
 	if is_stage:
 		console_panel.custom_minimum_size.y = 150
 		var right := UI.vbox(10)
@@ -117,18 +122,88 @@ func _ready() -> void:
 		_stage = Stage.new()
 		sv.add_child(_stage)
 		var frame := UI.panel(Color("#0d0f18"), 14, 6)
-		frame.add_child(svc)
+		if Mobile.touch:
+			# Scale the 640x360 stage to whatever room the phone has, keeping its shape.
+			svc.custom_minimum_size = Vector2.ZERO
+			svc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			svc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			sv.size_2d_override = Vector2i(640, 360)
+			sv.size_2d_override_stretch = true
+			var aspect := AspectRatioContainer.new()
+			aspect.ratio = 640.0 / 360.0
+			aspect.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			aspect.add_child(svc)
+			frame.add_child(aspect)
+			frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		else:
+			frame.add_child(svc)
 		right.add_child(frame)
 		if step.get("setup", {}).get("input", false):
-			right.add_child(UI.label("Use the arrow keys while it runs!", 15, UI.GOLD, UI.bold()))
+			right.add_child(UI.label("Use the on-screen arrows while it runs!" if Mobile.touch else "Use the arrow keys while it runs!", 15, UI.GOLD, UI.bold()))
 		console_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		right.add_child(console_panel)
 		_stage.reset(step.get("setup", {}))
+		game = right
 	else:
 		mid.add_child(console_panel)
 	var intro := "Find the bug and squash it!" if step.type == "fix" else ("Write a script for me and I'll do it!" if is_stage else "Your turn! Write the code, then press [b]Run[/b].")
 	_talk.say(intro, "happy")
-	_edit.grab_focus.call_deferred()
+	if Mobile.touch:
+		_touch_layout(split, left, mid, console_panel, game)
+	else:
+		# (On phones this would pop the keyboard up before the task is even read.)
+		_edit.grab_focus.call_deferred()
+
+
+## Phones: the code editor plus one switchable pane (Task / Output / Game) beside it in
+## landscape, under it in portrait (the editor stays on top, clear of the on-screen keyboard).
+func _touch_layout(split: BoxContainer, task: Control, mid: Control, console: Control, game: Control) -> void:
+	var side := UI.vbox(8)
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var tabs := UI.hbox(8)
+	side.add_child(tabs)
+	var panes: Array[Control] = [task, console]
+	var names := ["Task", "Output"]
+	if game:
+		# The game pane is the stage with its console under it.
+		names = ["Task", "Game"]
+		panes = [task, game]
+		console.custom_minimum_size.y = 90
+	for c in [task, mid, console, game]:
+		if c and c.get_parent():
+			c.get_parent().remove_child(c)
+	if game:
+		game.add_child(console)
+		game.custom_minimum_size.x = 0
+	task.custom_minimum_size.x = 0
+	for i in panes.size():
+		var pane := panes[i]
+		pane.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		side.add_child(pane)
+		var b := UI.button(names[i], UI.PANEL2, 16)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(_show_pane.bind(i))
+		tabs.add_child(b)
+	_panes = panes
+	_tabs.assign(tabs.get_children())
+	_show_pane(0)
+	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	Mobile.adapt(self, func(narrow: bool):
+		for c in split.get_children():
+			split.remove_child(c)
+		split.vertical = narrow
+		split.add_child(side if not narrow else mid)
+		split.add_child(mid if not narrow else side)
+		mid.size_flags_stretch_ratio = 1.0 if narrow else 1.25)
+
+
+func _show_pane(i: int) -> void:
+	for k in _panes.size():
+		_panes[k].visible = k == i
+		_tabs[k].set_pressed_no_signal(k == i)
 
 
 func _editor_keys(e: InputEvent) -> void:
@@ -166,6 +241,8 @@ func _hint() -> void:
 	h.add_child(r)
 	p.add_child(h)
 	_hints_box.add_child(p)
+	if _panes.size() > 1:
+		_show_pane(0)
 	UI.pop_in(p)
 	_hints_shown += 1
 	_hint_btn.text = "Hint (%d)" % (hints.size() - _hints_shown)
@@ -198,6 +275,10 @@ func _run() -> void:
 	Sfx.play("run")
 	_clear_marks()
 	UI.pop_in(_run_btn, 0.0, 0.85)
+	if _panes.size() > 1:
+		_show_pane(1)
+		get_viewport().gui_release_focus()
+		DisplayServer.virtual_keyboard_hide()
 	if step.type == "stage":
 		await _run_stage()
 	else:

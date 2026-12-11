@@ -38,6 +38,8 @@ func _ready() -> void:
 			long = true
 	var grid := GridContainer.new()
 	grid.columns = 1 if long else 2
+	if Mobile.touch and not long:
+		Mobile.adapt(grid, func(narrow: bool): grid.columns = 1 if narrow else 2)
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 14)
 	v.add_child(grid)
@@ -48,7 +50,8 @@ func _ready() -> void:
 		b.add_theme_font_override("font", f)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.tooltip_text = "Key %d" % (i + 1)
+		if not Mobile.touch:
+			b.tooltip_text = "Key %d" % (i + 1)
 		var lines := text.count("\n") + 1
 		b.custom_minimum_size.y = maxf(64, lines * 26 + 30)
 		b.set_meta("text", text)

@@ -34,8 +34,8 @@ func _ready() -> void:
 						_pool.append(s)
 	var root := UI.vbox(14)
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.offset_left = 30
-	root.offset_right = -30
+	root.offset_left = 12 if Mobile.touch else 30
+	root.offset_right = -root.offset_left
 	root.offset_top = 16
 	root.offset_bottom = -16
 	add_child(root)
@@ -59,7 +59,16 @@ func _ready() -> void:
 	root.add_child(_time_bar)
 	_card_holder = CenterContainer.new()
 	_card_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(_card_holder)
+	if Mobile.touch:
+		# Short phone screens: the question card scrolls.
+		var sc := ScrollContainer.new()
+		sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_card_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.add_child(_card_holder)
+		root.add_child(sc)
+	else:
+		root.add_child(_card_holder)
 	_intro()
 
 
@@ -70,7 +79,7 @@ func _intro() -> void:
 	p.add_child(v)
 	_talk = BitTalk.new(110, 20)
 	v.add_child(_talk)
-	_talk.say("[b]60 seconds.[/b] Answer as many as you can! Right answers build a combo multiplier and add time. Wrong ones cost 5 seconds. Keys [b]1-4[/b] work too!", "wow")
+	_talk.say("[b]60 seconds.[/b] Answer as many as you can! Right answers build a combo multiplier and add time. Wrong ones cost 5 seconds." + ("" if Mobile.touch else " Keys [b]1-4[/b] work too!"), "wow")
 	v.add_child(UI.label("Best score: %d   ·   %d questions unlocked" % [Game.data.best_arcade, _pool.size()], 18, UI.MUTED))
 	var go := UI.button("GO!", Color("#ff9f1c"), 28)
 	go.pressed.connect(func():
@@ -111,6 +120,8 @@ func _ask() -> void:
 	_buttons.clear()
 	var grid := GridContainer.new()
 	grid.columns = 2
+	if Mobile.touch:
+		Mobile.adapt(grid, func(narrow: bool): grid.columns = 1 if narrow else 2)
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
 	v.add_child(grid)

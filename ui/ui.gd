@@ -184,8 +184,12 @@ static func button(text: String, color := PANEL2, size := 18, min_w := 0) -> But
 	return b
 
 
-## Hover bounce + click sound on any button.
+## Hover bounce + click sound on any button (no hover effects on touch screens: a tap leaves
+## the emulated mouse parked over the button, so it would stay enlarged).
 static func juice(b: BaseButton) -> void:
+	b.pressed.connect(func(): Sfx.play("click"))
+	if Mobile.touch:
+		return
 	b.mouse_entered.connect(func():
 		if b.disabled:
 			return
@@ -198,7 +202,18 @@ static func juice(b: BaseButton) -> void:
 		var tw := b.create_tween()
 		tw.tween_property(b, "scale", Vector2.ONE, 0.1)
 	)
-	b.pressed.connect(func(): Sfx.play("click"))
+
+
+## Gives `c` a minimum width of `width`, shrunk to fit the screen (less `margin`) on phones.
+static func fit(c: Control, width: float, margin := 24.0) -> void:
+	c.custom_minimum_size.x = width
+	if not Mobile.touch:
+		return
+	var apply := func(_narrow: bool):
+		if c.is_inside_tree():
+			c.custom_minimum_size.x = minf(width, c.get_viewport_rect().size.x - margin)
+	c.tree_entered.connect(apply.bind(false))
+	Mobile.adapt(c, apply)
 
 
 static func panel(color := PANEL, radius := 18, pad := 18) -> PanelContainer:
@@ -211,6 +226,13 @@ static func vbox(sep := 12) -> VBoxContainer:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", sep)
 	return v
+
+
+## Horizontal row that layouts may flip to vertical (HBoxContainer can't change orientation).
+static func row(sep := 12) -> BoxContainer:
+	var b := BoxContainer.new()
+	b.add_theme_constant_override("separation", sep)
+	return b
 
 
 static func hbox(sep := 12) -> HBoxContainer:

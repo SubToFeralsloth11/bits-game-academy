@@ -19,6 +19,15 @@ var _trail: Array = []
 var _fx: Array = [] # [pos, t, color]
 
 
+func _ready() -> void:
+	add_to_group("touch_game")
+
+
+## Mobile's on-screen game pad shows while a stage that reads input runs.
+func wants_touch_pad() -> bool:
+	return running and _setup.get("input", false)
+
+
 func reset(setup: Dictionary) -> void:
 	_setup = setup
 	running = false

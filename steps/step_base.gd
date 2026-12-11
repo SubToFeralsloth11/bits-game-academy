@@ -26,7 +26,7 @@ func on_enter_pressed() -> void:
 static func card(width := 900) -> PanelContainer:
 	var p := UI.panel(UI.PANEL, 22, 28)
 	p.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 22, 2, UI.LINE, 28))
-	p.custom_minimum_size.x = width
+	UI.fit(p, width)
 	return p
 
 

@@ -4,6 +4,8 @@ extends Control
 
 const COL_W := 820
 
+var _col_w := float(COL_W)
+
 var _scroll: ScrollContainer
 var _current_node: Control
 var _xp_bar: ProgressBar
@@ -19,17 +21,36 @@ class LessonNode extends Control:
 	var state := "locked" # locked, open, current, done
 	var hovered := false
 	var _t := 0.0
+	var _press_at := Vector2.INF
 	signal clicked
 
 	func _ready() -> void:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		# Only the current lesson animates; the rest redraw when hovered or not.
+		set_process(state == "current")
+		if Mobile.touch:
+			# Let a drag that starts on a node scroll the map.
+			mouse_filter = Control.MOUSE_FILTER_PASS
+			return
 		mouse_entered.connect(func():
 			hovered = true
+			queue_redraw()
 			Sfx.play("hover"))
-		mouse_exited.connect(func(): hovered = false)
+		mouse_exited.connect(func():
+			hovered = false
+			queue_redraw())
 
 	func _gui_input(e: InputEvent) -> void:
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		if not (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT):
+			return
+		if not Mobile.touch:
+			if e.pressed:
+				clicked.emit()
+		elif e.pressed:
+			_press_at = e.global_position
+		elif e.global_position.distance_to(_press_at) < Mobile.TAP_SLOP:
+			# Touch: open on release, and only if the finger didn't drag (scroll) in between.
+			_press_at = Vector2.INF
 			clicked.emit()
 
 	func _process(delta: float) -> void:
@@ -130,7 +151,16 @@ func _ready() -> void:
 	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(center)
 	var col := UI.vbox(18)
-	col.custom_minimum_size.x = COL_W
+	_col_w = COL_W
+	if Mobile.touch:
+		_col_w = minf(COL_W, get_viewport_rect().size.x - 24)
+		# Rebuild the map when the phone turns and the column no longer fits.
+		Mobile.adapt(self, func(_narrow: bool):
+			var w := minf(COL_W, get_viewport_rect().size.x - 24)
+			if w != _col_w:
+				_col_w = w
+				AppMain.I.go("map"))
+	col.custom_minimum_size.x = _col_w
 	center.add_child(col)
 	col.add_child(_hero())
 	if Game.worlds.is_empty():
@@ -150,9 +180,22 @@ func _ready() -> void:
 
 
 func _top_bar() -> Control:
-	var bar := UI.panel(Color(UI.PANEL, 0.92), 0, 12)
+	var bar := UI.panel(Color(UI.PANEL, 0.92), 0, 8 if Mobile.touch else 12)
 	var h := UI.hbox(16)
-	bar.add_child(h)
+	# Phones: the screen buttons get their own (wrapping) row under the stats.
+	var nav: Container = h
+	if Mobile.touch:
+		var rows := UI.vbox(8)
+		rows.add_child(h)
+		var flow := HFlowContainer.new()
+		flow.add_theme_constant_override("h_separation", 10)
+		flow.add_theme_constant_override("v_separation", 8)
+		flow.alignment = FlowContainer.ALIGNMENT_CENTER
+		rows.add_child(flow)
+		nav = flow
+		bar.add_child(rows)
+	else:
+		bar.add_child(h)
 	var face := BitFace.new()
 	face.custom_minimum_size = Vector2(60, 60)
 	h.add_child(face)
@@ -192,17 +235,17 @@ func _top_bar() -> Control:
 	var rush := UI.button("Code Rush", Color("#ff9f1c"), 17)
 	rush.tooltip_text = "60-second quiz arcade. Beat your high score!"
 	rush.pressed.connect(func(): AppMain.I.go("arcade"))
-	h.add_child(rush)
+	nav.add_child(rush)
 	var sand := UI.button("Sandbox", UI.TEAL, 17)
 	sand.tooltip_text = "A mini Godot editor to build anything you like"
 	sand.pressed.connect(func(): AppMain.I.go("sandbox"))
-	h.add_child(sand)
+	nav.add_child(sand)
 	var shop := UI.button("Bit's Closet", UI.PURPLE, 17)
 	shop.pressed.connect(func(): AppMain.I.go("shop"))
-	h.add_child(shop)
+	nav.add_child(shop)
 	var tro := UI.button("Trophies", UI.PANEL2, 17)
 	tro.pressed.connect(func(): AppMain.I.go("trophies"))
-	h.add_child(tro)
+	nav.add_child(tro)
 	var gear := UI.button("", UI.PANEL2, 17)
 	gear.icon = null
 	var gi := Icon.make("gear", 24)
@@ -230,16 +273,24 @@ func _refresh_stats() -> void:
 func _hero() -> Control:
 	var p := UI.panel(UI.PANEL, 22, 22)
 	p.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 22, 2, UI.LINE, 22))
-	var h := UI.hbox(20)
+	var h := UI.row(20)
 	p.add_child(h)
 	var face := BitFace.new()
 	face.custom_minimum_size = Vector2(120, 120)
 	face.mood = "happy" if Game.data.stats.lessons > 0 else "wow"
 	h.add_child(face)
+	if Mobile.narrow:
+		# Portrait phone: Bit, then the text, then the button, stacked.
+		h.vertical = true
+		face.custom_minimum_size = Vector2(84, 84)
+		face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var v := UI.vbox(8)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(UI.label("Bit's Game Dev Academy", 32, UI.TEXT, UI.black()))
+	var title := UI.label("Bit's Game Dev Academy", 28 if Mobile.narrow else 32, UI.TEXT, UI.black())
+	if Mobile.narrow:
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(title)
 	var nxt := Game.next_lesson()
 	var msg := ""
 	if Game.lessons.is_empty():
@@ -271,6 +322,8 @@ func _chapter(tag: String, title: String, col: Color) -> Control:
 	v.add_child(t)
 	var l := UI.label(title, 26, UI.TEXT, UI.black())
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if Mobile.touch:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD
 	v.add_child(l)
 	return v
 
@@ -286,7 +339,10 @@ func _world_banner(w: Dictionary) -> Control:
 	var v := UI.vbox(2)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(UI.label("WORLD %d" % (w.index + 1), 14, col.lightened(0.3), UI.black()))
-	v.add_child(UI.label(w.title, 26, UI.TEXT, UI.black()))
+	var wt := UI.label(w.title, 26, UI.TEXT, UI.black())
+	if Mobile.touch:
+		wt.autowrap_mode = TextServer.AUTOWRAP_WORD
+	v.add_child(wt)
 	var blurb := UI.label(w.get("blurb", ""), 16, Color(UI.TEXT, 0.75))
 	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD
 	v.add_child(blurb)
@@ -308,7 +364,8 @@ func _lesson_path(w: Dictionary, current: Dictionary) -> Control:
 	var holder := Control.new()
 	var n: int = w.lessons.size()
 	var row_h := 150.0
-	holder.custom_minimum_size = Vector2(COL_W, n * row_h + 10)
+	holder.custom_minimum_size = Vector2(_col_w, n * row_h + 10)
+	var swing := minf(170.0, (_col_w - 230.0) / 2.0)
 	var path := PathDrawer.new()
 	path.set_anchors_preset(Control.PRESET_FULL_RECT)
 	path.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -326,7 +383,7 @@ func _lesson_path(w: Dictionary, current: Dictionary) -> Control:
 			node.state = "open"
 		if not current.is_empty() and current.id == l.id:
 			node.state = "current"
-		var x := COL_W / 2.0 + sin(i * 1.15 + w.index) * 170.0
+		var x := _col_w / 2.0 + sin(i * 1.15 + w.index) * swing
 		var nw := 230.0
 		node.size = Vector2(nw, row_h)
 		node.position = Vector2(x - nw / 2, i * row_h)
@@ -339,7 +396,7 @@ func _lesson_path(w: Dictionary, current: Dictionary) -> Control:
 			_current_node = node
 			var bit := BitFace.new()
 			bit.size = Vector2(80, 80)
-			bit.position = Vector2(x + (60 if x < COL_W / 2.0 else -140), i * row_h + 4)
+			bit.position = Vector2(x + (60 if x < _col_w / 2.0 else -140), i * row_h + 4)
 			holder.add_child(bit)
 	path.points = pts
 	path.colors = cols

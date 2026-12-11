@@ -38,6 +38,8 @@ func _ready() -> void:
 	add_child(_toasts)
 	Game.achievement_unlocked.connect(_on_achievement)
 	go("map")
+	# In the browser the background holds still, so the GPU idles while nothing else moves.
+	set_process(not Mobile.web)
 
 
 func _process(delta: float) -> void:
@@ -46,6 +48,13 @@ func _process(delta: float) -> void:
 		if g[0].y < -40:
 			g[0] = Vector2(randf() * size.x, size.y + 40)
 	queue_redraw()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and not is_processing():
+		for g in _glyphs:
+			g[0] = Vector2(randf() * size.x, randf() * size.y)
+		queue_redraw()
 
 
 func _draw() -> void:
@@ -77,6 +86,11 @@ func go(screen: String, args: Variant = null) -> void:
 		"sandbox":
 			next = SandboxScreen.new()
 	next.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Leaving a screen dismisses any popup it opened (e.g. the lesson card's Start button).
+	for c in overlay.get_children():
+		if c.has_meta("is_popup"):
+			c.queue_free()
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if _current:
 		var old := _current
 		var tw := old.create_tween()
@@ -129,7 +143,7 @@ func popup(width := 520, dismiss_on_backdrop := true) -> VBoxContainer:
 	root.add_child(center)
 	var p := UI.panel(UI.PANEL, 22, 26)
 	p.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 22, 2, UI.LINE, 26))
-	p.custom_minimum_size.x = width
+	UI.fit(p, width)
 	center.add_child(p)
 	var v := UI.vbox(14)
 	p.add_child(v)

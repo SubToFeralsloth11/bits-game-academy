@@ -93,7 +93,7 @@ func _ready() -> void:
 	for s in ["left", "right"]:
 		fm.add_theme_constant_override("margin_" + s, 60)
 	_feedback.add_child(fm)
-	var fh := UI.hbox(20)
+	var fh := UI.row(20)
 	fm.add_child(fh)
 	var fi := Icon.make("check", 54, Color.WHITE)
 	fh.add_child(fi)
@@ -108,6 +108,13 @@ func _ready() -> void:
 	_fb_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_fb_btn.pressed.connect(_next)
 	fh.add_child(_fb_btn)
+	# Phones in portrait: text above a full-width Continue button.
+	Mobile.adapt(self, func(narrow: bool):
+		for s in ["left", "right"]:
+			fm.add_theme_constant_override("margin_" + s, 16 if narrow else 60)
+		fh.vertical = narrow
+		fi.visible = not narrow
+		_fb_title.add_theme_font_size_override("font_size", 24 if narrow else 28))
 	_next()
 
 
@@ -261,10 +268,20 @@ func _finish() -> void:
 		Game.save()
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_holder.add_child(center)
+	if Mobile.touch:
+		# Short phone screens: let the results card scroll.
+		var sc := ScrollContainer.new()
+		sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		sc.add_child(center)
+		_holder.add_child(sc)
+	else:
+		_holder.add_child(center)
 	var p := UI.panel(UI.PANEL, 26, 32)
 	p.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 26, 3, _color, 32))
-	p.custom_minimum_size.x = 620
+	UI.fit(p, 620)
 	center.add_child(p)
 	var v := UI.vbox(14)
 	p.add_child(v)

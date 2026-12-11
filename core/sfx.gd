@@ -46,6 +46,8 @@ func _ready() -> void:
 	gen.mix_rate = RATE
 	gen.buffer_length = 0.3
 	_music.stream = gen
+	# Generated audio can't be a browser "sample"; mix it in the engine on the web too.
+	_music.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	_music.volume_db = -17.0
 	add_child(_music)
 	set_music(Game.data.get("music", true))

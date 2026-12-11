@@ -220,7 +220,13 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	add_to_group("touch_game")
 	_refresh_ui()
+
+
+## Mobile's on-screen game pad shows while the game runs.
+func wants_touch_pad() -> bool:
+	return is_playing
 
 
 func _notification(what: int) -> void:

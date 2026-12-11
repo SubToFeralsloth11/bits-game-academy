@@ -6,8 +6,8 @@ extends Control
 func _ready() -> void:
 	var root := UI.vbox(16)
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.offset_left = 30
-	root.offset_right = -30
+	root.offset_left = 12 if Mobile.touch else 30
+	root.offset_right = -root.offset_left
 	root.offset_top = 16
 	root.offset_bottom = -16
 	add_child(root)
@@ -20,7 +20,14 @@ func _ready() -> void:
 	var have: Array = Game.data.achievements
 	top.add_child(UI.label("%d / %d unlocked" % [have.size(), Game.ACHIEVEMENTS.size()], 20, UI.MUTED, UI.bold()))
 	root.add_child(top)
-	var stats := UI.hbox(14)
+	var stats: Container = UI.hbox(14)
+	if Mobile.touch:
+		# Phones: two rows of three in portrait.
+		var sg := GridContainer.new()
+		sg.add_theme_constant_override("h_separation", 10)
+		sg.add_theme_constant_override("v_separation", 10)
+		Mobile.adapt(sg, func(narrow: bool): sg.columns = 3 if narrow else 6)
+		stats = sg
 	var st: Dictionary = Game.data.stats
 	for pair in [["Lessons", st.lessons], ["Code runs", st.runs], ["Bugs fixed", st.fixes], ["Error types met", st.errors_seen.size()],
 			["Best Code Rush", Game.data.best_arcade], ["Level", Game.level()]]:
@@ -38,6 +45,8 @@ func _ready() -> void:
 	root.add_child(scroll)
 	var grid := GridContainer.new()
 	grid.columns = 3
+	if Mobile.touch:
+		Mobile.adapt(grid, func(narrow: bool): grid.columns = 1 if narrow else 2)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 14)

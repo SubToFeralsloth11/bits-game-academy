@@ -18,6 +18,7 @@ var _was_playing := false
 
 
 func _ready() -> void:
+	Mobile.want_dense(self)
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "bottom"]:
