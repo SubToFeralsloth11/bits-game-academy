@@ -36,9 +36,25 @@ func _ready() -> void:
 				_fail(l.id, "no steps")
 			for i in l.steps.size():
 				await _check_step(l, i, l.steps[i])
+	if only_world == "" and only_lesson == "":
+		await _check_help()
 	print("\n==== VALIDATION: %d steps checked, %d failures, %d warnings ====" % [checked, failures, warnings])
 	print("RESULT: " + ("PASS" if failures == 0 else "FAIL"))
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## Every Help topic example must run and print exactly what the topic says it prints.
+func _check_help() -> void:
+	for id in Help.TOPICS:
+		var t: Array = Help.TOPICS[id]
+		if t[3] == "":
+			continue
+		checked += 1
+		var r := await Checker.run("extends Node\n\n" + t[3], [], self)
+		if not r.pass:
+			_fail("help " + id, "example fails: " + _plain(r.message))
+		elif "\n".join(r.output) != t[4]:
+			_fail("help " + id, "example prints %s but the topic says %s" % [JSON.stringify("\n".join(r.output)), JSON.stringify(t[4])])
 
 
 func _fail(where: String, msg: String) -> void:
