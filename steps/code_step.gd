@@ -339,7 +339,7 @@ func _run_stage() -> void:
 	if not comp.ok:
 		var e: Dictionary = comp.errors[0]
 		_handle_result({"pass": false, "stage": "compile", "errors": comp.errors, "error_line": e.line,
-			"message": Checker._error_message(e), "output": []})
+			"message": Checker._error_message(e, _edit.text), "output": []})
 		return
 	var obj := CodeRunner.instantiate(comp.script)
 	if not (obj is Node2D):
@@ -370,7 +370,7 @@ func _run_stage() -> void:
 			_stage.stop()
 			var e: Dictionary = got.errors[0]
 			_handle_result({"pass": false, "stage": "runtime", "errors": got.errors, "error_line": e.line,
-				"message": "Your code crashed! " + Checker._error_message(e), "output": _stage_ctx.output})
+				"message": "Your code crashed! " + Checker._error_message(e, _edit.text), "output": _stage_ctx.output})
 			return
 		if got.lines.size() > 0:
 			_set_console(_stage_ctx.output.slice(-60))
