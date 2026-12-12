@@ -28,6 +28,10 @@ func _ready() -> void:
 	v.add_child(UI.rich("[b]%s[/b]" % q, 23))
 	if step.has("code"):
 		v.add_child(code_view(step.code))
+		var explain := UI.button("Explain each line", UI.PANEL2, 16)
+		explain.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		explain.pressed.connect(func(): Explain.open(step.code))
+		v.add_child(explain)
 	var choices: Array = step.choices
 	_correct_text = choices[int(step.answer)]
 	var order := range(choices.size())

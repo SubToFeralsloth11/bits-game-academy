@@ -49,7 +49,10 @@ func _ready() -> void:
 		var run := UI.button("Run it  ▶", UI.GOOD, 18)
 		run.pressed.connect(_run_example)
 		row.add_child(run)
-		row.add_child(UI.label("Press Run to see what this code really prints!", 15, UI.MUTED))
+		var explain := UI.button("Explain each line", UI.PANEL2, 16)
+		explain.pressed.connect(func(): Explain.open(step.example))
+		row.add_child(explain)
+		row.add_child(UI.label("Run it to see what it prints!", 15, UI.MUTED))
 		v.add_child(row)
 		_out_panel = UI.panel(Color("#0d0f18"), 12, 14)
 		_out_panel.visible = false

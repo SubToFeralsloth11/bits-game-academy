@@ -73,6 +73,10 @@ func _ready() -> void:
 		_edit.text = Checker.code_text(step.starter)
 		_clear_marks())
 	bar.add_child(reset)
+	var explain := UI.button("Explain my code", UI.PANEL2, 16)
+	explain.tooltip_text = "Reads your code back to you: what each line and symbol does"
+	explain.pressed.connect(func(): Explain.open(_edit.text, "Your code, line by line"))
+	bar.add_child(explain)
 	bar.add_child(UI.spacer())
 	var hints: Array = step.get("hints", [])
 	_hint_btn = UI.button("Hint (%d)" % hints.size(), Color("#c49a2c"), 16)
