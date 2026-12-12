@@ -10,7 +10,9 @@ var _texts: Array = [] # [pos, text, color, life, size]
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Already in the tree here: plain set_anchors_preset() would keep the old 0x0 rect, so rain()
+	# spawned every piece at x = 0 and it all fell in a clump down the left edge.
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 ## Pops confetti upwards from `at` in a cone, so it rains back down around that spot.
