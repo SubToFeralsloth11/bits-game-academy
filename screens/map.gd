@@ -232,6 +232,10 @@ func _top_bar() -> Control:
 	var sep := Control.new()
 	sep.custom_minimum_size.x = 8
 	h.add_child(sep)
+	var notes := UI.button("Notebook", Color("#6b5520"), 17)
+	notes.tooltip_text = "Every coding idea explained, with memory tricks and self-tests"
+	notes.pressed.connect(func(): Help.open({}, "symbols", "Notebook", "Close"))
+	nav.add_child(notes)
 	var rush := UI.button("Code Rush", Color("#ff9f1c"), 17)
 	rush.tooltip_text = "60-second quiz arcade. Beat your high score!"
 	rush.pressed.connect(func(): AppMain.I.go("arcade"))
