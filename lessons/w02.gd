@@ -240,7 +240,7 @@ func _ready():
 				"steps": [
 					{
 						"type": "read",
-						"text": "A line starting with [code]#[/code] is a [b]comment[/b]: notes for humans, ignored by Godot. And [b]indentation[/b] (a Tab at the start of a line) shows which lines belong inside a function. No Tab = not inside!",
+						"text": "A line starting with [code]#[/code] is a [b]comment[/b]: notes for humans, ignored by Godot.\n\n[b]Indentation[/b] is the gap at the start of a line, made with the [b]Tab[/b] key. It's how Godot knows which lines [i]belong[/i] to what. A line ending in a colon [b]:[/b] (like [code]func _ready():[/code]) starts a block, and the lines pushed in by one Tab under it [i]are[/i] that block: they run when it runs. The first line back at the left edge ends the block. No Tab = not inside!",
 						"example": r"""
 extends Node
 
@@ -261,6 +261,22 @@ func _ready():
 						"choices": ["Phew, safe.", "Self destruct!\nPhew, safe.", "Self destruct!"],
 						"answer": 0,
 						"why": "The # turned the self-destruct line into a comment. Godot skips it. Phew indeed!",
+					},
+					{
+						"type": "predict",
+						"code": r"""
+extends Node
+
+func _ready():
+	print("Bit wakes up")
+	print("Bit waves")
+
+func nap():
+	print("Bit sleeps")
+""",
+						"choices": ["Bit wakes up\nBit waves", "Bit wakes up\nBit waves\nBit sleeps", "Bit sleeps"],
+						"answer": 0,
+						"why": "Indentation decides who owns a line. The first two prints are indented under [code]func _ready():[/code], so they run when the game starts. [code]Bit sleeps[/code] is indented under [code]func nap():[/code], so it only runs if someone calls [code]nap()[/code], and nobody did.",
 					},
 					{
 						"type": "fix",
