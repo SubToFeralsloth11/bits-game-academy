@@ -210,7 +210,10 @@ func _on_piece(b: Button, placed: bool) -> void:
 		_placed.append(line)
 		var nb := _piece(line, true)
 		_program.add_child(nb)
-		UI.slide_in(nb, Vector2(0, 20))
+		# Fade only: a position tween captured the not-yet-laid-out (0, 0) spot, so quick taps
+		# stacked every placed line on top of each other.
+		nb.modulate.a = 0.0
+		nb.create_tween().tween_property(nb, "modulate:a", 1.0, 0.2)
 	_check.disabled = _placed.size() != step.lines.size()
 
 
@@ -278,6 +281,11 @@ func _on_check() -> void:
 		for c in _program.get_children():
 			c.add_theme_stylebox_override("normal", _piece_style(UI.GOOD.darkened(0.5), _tabs(c.get_meta("line"))))
 		_talk.say("Perfect script!" if _is_code else "Perfect!", "happy", "good")
+		if _is_code:
+			_answer_btn.text = "Explain each line"
+			_answer_btn.visible = true
+			_answer_btn.pressed.disconnect(_reveal)
+			_answer_btn.pressed.connect(func(): Explain.open("\n".join(step.lines), "Your script, line by line"))
 		solved.emit(step.get("why", ""))
 		return
 	_fails += 1
