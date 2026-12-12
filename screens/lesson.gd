@@ -28,6 +28,7 @@ var _combo_box: HBoxContainer
 var _combo_label: Label
 var _waiting_continue := false
 var _fb_tween: Tween
+var _fb_space: Control # grows under the step while the feedback bar is up, so the bar never covers it
 
 var mistakes := 0
 var hints := 0
@@ -59,6 +60,12 @@ func _ready() -> void:
 	close.add_child(ci)
 	close.pressed.connect(_ask_quit)
 	th.add_child(close)
+	var help := UI.button("?", Color("#6b5520"), 22)
+	help.custom_minimum_size = Vector2(48, 44)
+	help.tooltip_text = "Help: how this step works and what the code ideas mean"
+	help.focus_mode = Control.FOCUS_NONE
+	help.pressed.connect(func(): Help.open(_step.step if _step else {}))
+	th.add_child(help)
 	var tv := UI.vbox(6)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var title := UI.label("%s%s" % ["BOSS: " if lesson.get("boss", false) else "", lesson.title], 16, _color.lightened(0.25), UI.black())
@@ -85,6 +92,9 @@ func _ready() -> void:
 	_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_holder.clip_contents = true
 	root.add_child(_holder)
+	_fb_space = Control.new()
+	_fb_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_fb_space)
 	# feedback bar (overlays bottom)
 	_feedback = PanelContainer.new()
 	_feedback.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -233,6 +243,8 @@ func _slide_feedback(to_y: float, time: float, show: bool) -> void:
 	if show:
 		_fb_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_fb_tween.tween_property(_feedback, "position:y", to_y, time)
+	# Shrink the step area by the bar's height so the output (and the rest of the step) stays visible.
+	_fb_tween.parallel().tween_property(_fb_space, "custom_minimum_size:y", maxf(size.y - to_y, 0.0) if show else 0.0, time)
 	if not show:
 		_fb_tween.tween_callback(_feedback.hide)
 
