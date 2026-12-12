@@ -87,24 +87,31 @@ const MEMORY := {
 	"errors": ["Read the line number, then look at that line AND the one above it.", ""],
 }
 
-## [symbol, name, what it's for, example, memory trick]
+## [symbol, name, what it's for, example, memory trick, how to type it (US-style keyboard)]
 const SYMBOLS := [
-	["( )", "round brackets", "Wrap the values you give a function. Every function call has them, even when empty.", "print(\"hi\")   jump()", "A function's hands: they hold what you give it."],
-	["\" \"", "quotes", "Wrap text (a string). Open and close with the same mark.", "\"Hello\"", "Quotes are a sandwich: bread on both sides."],
-	[",", "comma", "Separates values: inside ( ) and inside [ ].", "print(\"HP: \", hp)", "A comma is a pause between two things."],
-	[":", "colon", "End of a line that starts a block (func, if, else, for, while, match). Also before a type.", "func _ready():", "Colon = \"here comes a block\"."],
-	["Tab", "indent", "Puts a line inside the block above it.", "\tprint(\"inside\")", "Tab steps into the box."],
-	["=", "equals", "Puts a value into a variable.", "hp = 10", "One = gives."],
-	["==", "double equals", "Asks if two things are the same (inside if).", "if hp == 0:", "Two = asks."],
-	[":=", "colon equals", "Makes a variable and locks its type.", "var speed := 200", "Make and lock."],
-	["+= -=", "change by", "Adds to / takes away from what's already there.", "coins += 1", "Plus-equals = \"plus this much more\"."],
-	[".", "dot", "Reaches inside something: its settings or its functions.", "player.position   bag.append(\"map\")", "Dot = 's (the player's position)."],
-	["[ ]", "square brackets", "Make a list, or pick an item by its number (starting at 0).", "[\"rope\", \"map\"]   bag[0]", "Square brackets = a box of items."],
-	["{ }", "curly brackets", "Make a dictionary: name: value pairs.", "{\"hp\": 10, \"name\": \"Bit\"}", "Curly = labels on things."],
-	["#", "hash", "Starts a comment. Godot ignores the rest of the line.", "# TODO: add jumping", "Hash = hush."],
-	["< > <= >=", "compare", "Smaller than, bigger than, or equal.", "if hp <= 0:", "The open mouth eats the bigger number."],
-	["->", "arrow", "After a function's ( ), says what type it hands back.", "func double(n) -> int:", "Points at what comes out."],
-	["$", "dollar", "Finds a child node by its name.", "$Sprite2D.visible = false", "$ = fetch that node."],
+	["( )", "round brackets", "Wrap the values you give a function. Every function call has them, even when empty.", "print(\"hi\")   jump()", "A function's hands: they hold what you give it.", "Shift + 9 and Shift + 0"],
+	["\" \"", "quotes", "Wrap text (a string). Open and close with the same mark.", "\"Hello\"", "Quotes are a sandwich: bread on both sides.", "Shift + the ' key (left of Enter)"],
+	[",", "comma", "Separates values: inside ( ) and inside [ ].", "print(\"HP: \", hp)", "A comma is a pause between two things.", "the , key (right of M)"],
+	[":", "colon", "End of a line that starts a block (func, if, else, for, while, match). Also before a type.", "func _ready():", "Colon = \"here comes a block\".", "Shift + the ; key (right of L)"],
+	["Tab", "indent", "Puts a line inside the block above it.", "\tprint(\"inside\")", "Tab steps into the box.", "the Tab key (left of Q). Shift + Tab takes one away"],
+	["_", "underscore", "Joins words in a name, because names can't have spaces.", "move_and_slide()   _ready", "A low line holding words together.", "Shift + the - key (right of 0)"],
+	["=", "equals", "Puts a value into a variable.", "hp = 10", "One = gives.", "the = key (left of Backspace)"],
+	["==", "double equals", "Asks if two things are the same (inside if).", "if hp == 0:", "Two = asks.", "press = twice"],
+	["!=", "not equal", "Asks if two things are different.", "if name != \"Bit\":", "! means not.", "Shift + 1, then ="],
+	[":=", "colon equals", "Makes a variable and locks its type.", "var speed := 200", "Make and lock.", "Shift + ; then ="],
+	["+", "plus", "Adds numbers. Between two pieces of text, it glues them together.", "hp + 5   \"Hi \" + name", "Same as in maths.", "Shift + the = key"],
+	["-", "minus", "Takes one number away from another. In front of a number it makes it negative.", "hp - 5   -200", "Same as in maths.", "the - key (right of 0)"],
+	["*", "star (times)", "Multiplies. Code uses * instead of ×.", "speed * 2", "The star is a tipped-over ×.", "Shift + 8"],
+	["/", "slash (divided by)", "Divides. Code uses / instead of ÷. Careful: 7 / 2 is 3 with whole numbers; write 7.0 / 2 to get 3.5.", "score / 2", "A fraction line: top divided by bottom.", "the / key (left of right Shift)"],
+	["%", "percent (remainder)", "What's left over after dividing. 7 % 3 is 1, because 3 fits twice into 7 with 1 left. Not percent!", "if n % 2 == 0:   # n is even", "Leftovers.", "Shift + 5"],
+	["+= -= *=", "change by", "Changes what's already in a variable: add to it, take away, multiply.", "coins += 1   hp -= 10", "Plus-equals = \"plus this much more\".", "the maths sign, then ="],
+	[".", "dot", "Reaches inside something: its settings or its functions.", "player.position   bag.append(\"map\")", "Dot = 's (the player's position).", "the . key (right of ,)"],
+	["[ ]", "square brackets", "Make a list, or pick an item by its number (starting at 0).", "[\"rope\", \"map\"]   bag[0]", "Square brackets = a box of items.", "the [ and ] keys (right of P)"],
+	["{ }", "curly brackets", "Make a dictionary: name: value pairs.", "{\"hp\": 10, \"name\": \"Bit\"}", "Curly = labels on things.", "Shift + [ and Shift + ]"],
+	["#", "hash", "Starts a comment. Godot ignores the rest of the line.", "# TODO: add jumping", "Hash = hush.", "Shift + 3 (Mac with a UK keyboard: Option + 3)"],
+	["< > <= >=", "compare", "Smaller than, bigger than, smaller-or-equal, bigger-or-equal.", "if hp <= 0:", "The open mouth eats the bigger number.", "Shift + , for <  and  Shift + . for >, then = if needed"],
+	["->", "arrow", "After a function's ( ), says what type it hands back.", "func double(n) -> int:", "Points at what comes out.", "- then Shift + ."],
+	["$", "dollar", "Finds a child node by its name.", "$Sprite2D.visible = false", "$ = fetch that node.", "Shift + 4"],
 ]
 
 const STEP_GUIDES := {
@@ -226,6 +233,7 @@ static func _show_topic(content: VBoxContainer, id: String) -> void:
 		rp.add_child(rh)
 		v.add_child(rp)
 	if id == "symbols":
+		v.add_child(UI.rich("[color=#4ecdc4]Typing symbols:[/color] most live on the number row or next to Enter. Hold [b]Shift[/b] to get the top symbol printed on a key. Keyboards differ by country, so if a key gives something else, look for the symbol printed on your keys. On a phone, use the symbol bar above the keyboard.", 15))
 		v.add_child(_symbol_table())
 	if mem[1] != "":
 		v.add_child(UI.label("PATTERN TO WRITE IT YOURSELF  (CAPITALS = your own words)", 12, UI.MUTED, UI.black()))
@@ -263,7 +271,7 @@ static func _symbol_table() -> Control:
 		var sym := UI.label(s[0], 24, UI.GOLD, UI.mono())
 		sym.custom_minimum_size.x = 120
 		h.add_child(sym)
-		var r := UI.rich("[b]%s[/b]: %s\n[code]%s[/code]\n[color=#ffd166]Remember:[/color] %s" % [s[1], s[2], s[3].replace("[", "[lb]"), s[4]], 15)
+		var r := UI.rich("[b]%s[/b]: %s\n[code]%s[/code]\n[color=#ffd166]Remember:[/color] %s\n[color=#4ecdc4]Type it:[/color] %s" % [s[1], s[2], s[3].replace("[", "[lb]"), s[4], s[5]], 15)
 		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(r)
 		Mobile.adapt(h, func(narrow: bool): h.vertical = narrow)

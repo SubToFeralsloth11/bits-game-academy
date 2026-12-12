@@ -246,11 +246,13 @@ static func parts(src: String) -> Array:
 				"-":
 					meaning = "subtracts"
 				"*":
-					meaning = "multiplies"
+					meaning = "times (×): multiplies"
 				"/":
-					meaning = "divides"
+					meaning = "divided by (÷)"
 				"%":
-					meaning = "the remainder after dividing"
+					meaning = "remainder: what's left after dividing (7 % 3 is 1)"
+				"!":
+					meaning = "not: flips true and false"
 				".":
 					meaning = "\"'s\": reaches inside the thing on its left (player.position = the player's position)"
 				"[":
