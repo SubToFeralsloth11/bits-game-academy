@@ -184,6 +184,8 @@ func _top_bar() -> Control:
 	var h := UI.hbox(16)
 	# Phones: the screen buttons get their own (wrapping) row under the stats.
 	var nav: Container = h
+	# Portrait phones: streak, coins and settings join the wrapping row too, so the top row fits.
+	var stats: Container = h
 	if Mobile.touch:
 		var rows := UI.vbox(8)
 		rows.add_child(h)
@@ -193,6 +195,8 @@ func _top_bar() -> Control:
 		flow.alignment = FlowContainer.ALIGNMENT_CENTER
 		rows.add_child(flow)
 		nav = flow
+		if Mobile.narrow:
+			stats = flow
 		bar.add_child(rows)
 	else:
 		bar.add_child(h)
@@ -223,15 +227,16 @@ func _top_bar() -> Control:
 	streak.add_child(UI.label(str(Game.live_streak()), 22, UI.GOLD if Game.live_streak() > 0 else UI.MUTED, UI.black()))
 	streak.tooltip_text = "Daily streak: finish a lesson every day to keep the flame alive!"
 	streak.mouse_filter = Control.MOUSE_FILTER_PASS
-	h.add_child(streak)
+	stats.add_child(streak)
 	var coins := UI.hbox(6)
 	coins.add_child(Icon.make("coin", 28))
 	_coin_label = UI.label("", 22, UI.GOLD, UI.black())
 	coins.add_child(_coin_label)
-	h.add_child(coins)
-	var sep := Control.new()
-	sep.custom_minimum_size.x = 8
-	h.add_child(sep)
+	stats.add_child(coins)
+	if stats == h:
+		var sep := Control.new()
+		sep.custom_minimum_size.x = 8
+		h.add_child(sep)
 	var notes := UI.button("Notebook", Color("#6b5520"), 17)
 	notes.tooltip_text = "Every coding idea explained, with memory tricks and self-tests"
 	notes.pressed.connect(func(): Help.open({}, "symbols", "Notebook", "Close"))
@@ -261,7 +266,7 @@ func _top_bar() -> Control:
 	gi.offset_top = 10
 	gi.offset_bottom = -14
 	gear.pressed.connect(_settings)
-	h.add_child(gear)
+	stats.add_child(gear)
 	_refresh_stats()
 	return bar
 

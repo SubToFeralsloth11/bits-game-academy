@@ -153,7 +153,7 @@ func _ready() -> void:
 	var intro := "Find the bug and squash it!" if step.type == "fix" else ("Write a script for me and I'll do it!" if is_stage else "Your turn! Write the code, then press [b]Run[/b].")
 	_talk.say(intro, "happy")
 	if Mobile.touch:
-		_touch_layout(split, left, mid, console_panel, game)
+		_touch_layout(split, left, mid, console_panel, game, [_run_btn, explain])
 	else:
 		# (On phones this would pop the keyboard up before the task is even read.)
 		_edit.grab_focus.call_deferred()
@@ -161,7 +161,7 @@ func _ready() -> void:
 
 ## Phones: the code editor plus one switchable pane (Task / Output / Game) beside it in
 ## landscape, under it in portrait (the editor stays on top, clear of the on-screen keyboard).
-func _touch_layout(split: BoxContainer, task: Control, mid: Control, console: Control, game: Control) -> void:
+func _touch_layout(split: BoxContainer, task: Control, mid: Control, console: Control, game: Control, bar_buttons: Array) -> void:
 	var side := UI.vbox(8)
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	side.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -195,7 +195,12 @@ func _touch_layout(split: BoxContainer, task: Control, mid: Control, console: Co
 	_tabs.assign(tabs.get_children())
 	_show_pane(0)
 	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var run: Button = bar_buttons[0]
+	var explain: Button = bar_buttons[1]
 	Mobile.adapt(self, func(narrow: bool):
+		# Portrait phones: a shorter toolbar so Hint stays on screen.
+		run.custom_minimum_size.x = 96 if narrow else 140
+		explain.text = "Explain" if narrow else "Explain my code"
 		for c in split.get_children():
 			split.remove_child(c)
 		split.vertical = narrow

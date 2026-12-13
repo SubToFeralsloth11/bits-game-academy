@@ -54,6 +54,8 @@ func _ready() -> void:
 		b.add_theme_font_override("font", f)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		# Long answers wrap instead of pushing the card off a narrow (phone) screen.
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if not Mobile.touch:
 			b.tooltip_text = "Key %d" % (i + 1)
 		var lines := text.count("\n") + 1
