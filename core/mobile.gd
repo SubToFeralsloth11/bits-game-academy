@@ -33,6 +33,7 @@ var _touches := {}
 var _pinch_dist := 0.0
 var _pinch_center := Vector2.ZERO
 var _keys_layer: CanvasLayer
+var _rotate: Control
 var _logical := Vector2.ZERO
 var _press_pos := Vector2.ZERO
 var _press_index := -1
@@ -61,6 +62,44 @@ func _ready() -> void:
 	add_child(_keys_layer)
 	_keys_layer.add_child(preload("res://ui/touch_pad.gd").new())
 	_keys_layer.add_child(preload("res://ui/code_keys.gd").new())
+	_build_rotate()
+
+
+## The mini editor needs a wide screen: in portrait it asks for the phone to be turned.
+func _build_rotate() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 110
+	add_child(layer)
+	var bg := ColorRect.new()
+	bg.color = UI.BG
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(bg)
+	_rotate = bg
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.add_child(center)
+	var v := UI.vbox(24)
+	v.custom_minimum_size.x = 420
+	center.add_child(v)
+	var title := UI.label("Turn your phone sideways", 46, UI.TEXT, UI.black())
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(title)
+	var sub := UI.label("The Godot editor needs a wide screen. If it doesn't turn, switch off rotation lock.", 28, UI.MUTED)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(sub)
+	var back := UI.button("Back to the map", UI.PANEL2, 28)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	back.pressed.connect(func(): AppMain.I.go("map"))
+	v.add_child(back)
+	_update_rotate()
+
+
+func _update_rotate() -> void:
+	if _rotate:
+		var win := get_window().size
+		_rotate.visible = dense and win.y > win.x
 
 
 func _fit() -> void:
@@ -79,6 +118,7 @@ func _fit() -> void:
 	var factor := maxf(1.0, want / base)
 	get_window().content_scale_factor = factor
 	var logical := (win / (base * factor)).round()
+	_update_rotate()
 	narrow = logical.x < NARROW_W
 	if logical != _logical:
 		_logical = logical
